@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameZone - Free Online Games</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131c;color:white;font-family:Arial,sans-serif}
+header{background:#1b2030;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.logo{font-size:28px;font-weight:bold;color:#9478ff}
+input{padding:13px;border:0;border-radius:10px;background:#30374a;color:white;font-size:15px}
+#search{width:260px;max-width:100%}
+nav{display:flex;gap:10px;flex-wrap:wrap;padding:20px}
+button{border:0;border-radius:10px;padding:12px 18px;background:#30374a;color:white;cursor:pointer}
+button:hover,.active{background:#7959ed}
+main{padding:10px 20px 40px}
+.hero{padding:35px;background:linear-gradient(120deg,#6544d9,#263b85);border-radius:18px;margin-bottom:30px}
+.hero h1{font-size:35px;margin:0 0 10px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:18px}
+.game{background:#1e2637;border-radius:14px;overflow:hidden;cursor:pointer}
+.game:hover{transform:translateY(-4px)}
+.thumb{height:135px;display:grid;place-items:center;font-size:60px}
+.info{padding:14px}
+.info h3{margin:0 0 8px}
+.info p{color:#abb4c8;font-size:13px}
+.play{background:#7658ed;padding:10px;border-radius:8px;text-align:center}
+#gameArea{display:none;background:#1e2637;padding:25px;border-radius:15px;margin:25px 0;text-align:center}
+#gameArea input{width:180px}
+#board{display:grid;grid-template-columns:repeat(4,60px);gap:8px;justify-content:center}
+.card{height:60px;width:60px;font-size:25px;padding:0}
+footer{text-align:center;color:#8992a5;padding:30px}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🎮 GameZone</div>
+<input id="search" placeholder="🔍 Search games..." oninput="render()">
+</header>
+
+<nav id="nav">
+<button class="active" onclick="filter('All',this)">All</button>
+<button onclick="filter('Arcade',this)">Arcade</button>
+<button onclick="filter('Puzzle',this)">Puzzle</button>
+<button onclick="filter('Action',this)">Action</button>
+<button onclick="filter('Casual',this)">Casual</button>
+</nav>
+
+<main>
+<section class="hero">
+<h1>Welcome to GameZone! 🚀</h1>
+<p>Play awesome games for free!</p>
+</section>
+
+<section id="gameArea">
+<button onclick="closeGame()">✖ Close Game</button>
+<div id="gameContent"></div>
+</section>
+
+<h2>🔥 All Games</h2>
+<div class="games" id="games"></div>
+</main>
+
+<footer>GameZone © 2026 | Play More. Have Fun.</footer>
+
+<script>
+const games=[
+{name:"Tap Rush",emoji:"👆",cat:"Arcade",type:"tap",color:"#593cba"},
+{name:"Memory Match",emoji:"🧠",cat:"Puzzle",type:"memory",color:"#187e82"},
+{name:"Number Guess",emoji:"🔢",cat:"Casual",type:"guess",color:"#b65b36"},
+{name:"Color Challenge",emoji:"🎨",cat:"Action",type:"color",color:"#a13e76"},
+{name:"Lucky Click",emoji:"🍀",cat:"Arcade",type:"tap",color:"#358c50"},
+{name:"Brain Time",emoji:"💡",cat:"Puzzle",type:"memory",color:"#b18b29"},
+{name:"Quick Fingers",emoji:"⚡",cat:"Action",type:"tap",color:"#3567a9"},
+{name:"Fun Numbers",emoji:"🎯",cat:"Casual",type:"guess",color:"#a34e55"}
+];
+
+let current="All";
+let secret=0;
+let score=0;
+let memoryCards=[];
+let selected=[];
+let matched=[];
+
+function filter(cat,button){
+current=cat;
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+render();
+}
+
+function render(){
+let search=document.getElementById("search").value.toLowerCase();
+let filtered=games.filter(g=>
+(current==="All"||g.cat===current)&&g.name.toLowerCase().includes(search)
+);
+document.getElementById("games").innerHTML=filtered.map(g=>{
+let i=games.indexOf(g);
+return `<div class="game" onclick="startGame(${i})">
+<div class="thumb" style="background:${g.color}">${g.emoji}</div>
+<div class="info">
+<h3>${g.name}</h3>
+<p>${g.cat} Game</p>
+<div class="play">▶ PLAY NOW</div>
+</div></div>`;
+}).join("")||"<p>No games found.</p>";
+}
+
+function startGame(i){
+let g=games[i];
+let area=document.getElementById("gameArea");
+let content=document.getElementById("gameContent");
+area.style.display="block";
+content.innerHTML=`<h2>${g.emoji} ${g.name}</h2>`;
+
+if(g.type==="tap"){
+score=0;
+content.innerHTML+=`
+<h1 id="score">0</h1>
+<p>Click as many times as possible!</p>
+<button onclick="tap()">TAP ME!</button>`;
+}
+
+if(g.type==="guess"){
+secret=Math.floor(Math.random()*20)+1;
+content.innerHTML+=`
+<p>Guess a number between 1 and 20!</p>
+<input id="guess" type="number" min="1" max="20">
+<button onclick="checkGuess()">GUESS</button>
+<p id="message"></p>
+<button onclick="startGame(${i})">NEW NUMBER</button>`;
+}
+
+if(g.type==="color"){
+let colors=["RED","BLUE","GREEN","YELLOW"];
+let answer=colors[Math.floor(Math.random()*4)];
+content.innerHTML+=`<h2>${answer}</h2>
+<p>Click the matching color!</p>
+<div>${colors.map(c=>`<button style="background:${c.toLowerCase()};margin:5px" onclick="checkColor('${c}','${answer}')">${c}</button>`).join("")}</div>
+<p id="colorMessage"></p>`;
+}
+
+if(g.type==="memory"){
+memoryCards=["🍎","🍌","🍇","🍒","🍎","🍌","🍇","🍒"];
+memoryCards.sort(()=>Math.random()-.5);
+selected=[];
+matched=[];
+content.innerHTML+=`
+<p>Find all matching pairs!</p>
+<div id="board"></div>
+<p id="memoryMessage">Matches: 0 / 4</p>`;
+memoryCards.forEach((emoji,n)=>{
+let btn=document.createElement("button");
+btn.className="card";
+btn.textContent="❔";
+btn.onclick=()=>flipCard(n,btn);
+document.getElementById("board").appendChild(btn);
+});
+}
+
+area.scrollIntoView({behavior:"smooth"});
+}
+
+function tap(){
+score++;
+document.getElementById("score").textContent=score;
+}
+
+function checkGuess(){
+let value=Number(document.getElementById("guess").value);
+let message=document.getElementById("message");
+if(value<1||value>20){
+message.textContent="Enter a number from 1 to 20!";
+}else if(value===secret){
+message.textContent="🎉 YOU WIN!";
+}else{
+message.textContent=value<secret?"⬆️ Guess higher!":"⬇️ Guess lower!";
+}
+}
+
+function checkColor(chosen,answer){
+document.getElementById("colorMessage").textContent=
+chosen===answer?"🎉 Correct! You win!":"❌ Try again!";
+}
+
+function flipCard(n,btn){
+if(selected.length===2||matched.includes(n)||selected.some(x=>x.n===n))return;
+btn.textContent=memoryCards[n];
+selected.push({n,btn});
+
+if(selected.length===2){
+if(memoryCards[selected[0].n]===memoryCards[selected[1].n]){
+matched.push(selected[0].n,selected[1].n);
+selected=[];
+document.getElementById("memoryMessage").textContent="Matches: "+matched.length/2+" / 4";
+if(matched.length===8)document.getElementById("memoryMessage").textContent="🎉 YOU WON!";
+}else{
+let pair=[...selected];
+selected=[];
+setTimeout(()=>{
+pair.forEach(x=>x.btn.textContent="❔");
+},700);
+}
+}
+}
+
+function closeGame(){
+document.getElementById("gameArea").style.display="none";
+}
+
+render();
+</script>
+</body>
+</html>
